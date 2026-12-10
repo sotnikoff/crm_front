@@ -1,12 +1,11 @@
 import type { TransportationFields } from '../model/transportation.ts'
 
 export const fields = {
-  documentNumber: 'ТТН/ТрН',
-  documentDate: 'Дата ТТН/ТрН',
   vehicle: 'Автомобиль',
   driver: 'Водитель',
   loadingAddress: 'Адрес погрузки',
   unloadingAddress: 'Адрес разгрузки',
+  consignor: 'Грузоотправитель',
   consignee: 'Грузополучатель',
   distance: 'Расстояние (км)',
   cargo: 'Наименование груза',

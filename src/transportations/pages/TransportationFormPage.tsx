@@ -12,7 +12,7 @@ function TransportationForm({ id, repository }: { id?: string; repository: Trans
   const navigate = useNavigate()
   const [initial] = useState(() => {
     try {
-      const item = id ? repository.list().find((item) => item.id === id) : emptyFields
+      const item = id ? repository.list().find((item) => item.id === Number(id)) : emptyFields
       return { item, error: item ? '' : 'Рейс не найден.' }
     } catch {
       return { item: undefined, error: 'Не удалось загрузить рейс.' }
@@ -24,9 +24,9 @@ function TransportationForm({ id, repository }: { id?: string; repository: Trans
   function save() {
     try {
       if (id) {
-        repository.update({ ...form, id })
+        repository.update({ ...form, id: Number(id) })
       } else {
-        repository.create({ ...form, id: crypto.randomUUID() })
+        repository.create(form)
       }
       navigate('/trips')
     } catch {

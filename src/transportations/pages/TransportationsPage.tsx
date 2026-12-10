@@ -13,7 +13,7 @@ export function TransportationsPage({ repository }: { repository: Transportation
     }
   })
 
-  function remove(id: string) {
+  function remove(id: number) {
     try {
       repository.delete(id)
       setData({ items: repository.list(), error: '' })
@@ -31,6 +31,7 @@ export function TransportationsPage({ repository }: { repository: Transportation
         <table>
           <thead>
             <tr>
+              <th scope="col">Номер рейса</th>
               {fieldNames.map((name) => <th key={name} scope="col">{fields[name]}</th>)}
               <th scope="col">Действия</th>
             </tr>
@@ -38,6 +39,7 @@ export function TransportationsPage({ repository }: { repository: Transportation
           <tbody>
             {items.map((item) => (
               <tr key={item.id}>
+                <td>{item.id}</td>
                 {fieldNames.map((name) => <td key={name}>{item[name]}</td>)}
                 <td>
                   <Link to={`/trips/${item.id}/edit`}>Редактировать</Link>
