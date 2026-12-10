@@ -3,15 +3,14 @@ import type { TransportationFields } from '../model/transportation.ts'
 export const fields = {
   vehicle: 'Автомобиль',
   driver: 'Водитель',
-  loadingAddress: 'Адрес погрузки',
-  unloadingAddress: 'Адрес разгрузки',
-  consignor: 'Грузоотправитель',
-  consignee: 'Грузополучатель',
   distance: 'Расстояние (км)',
-  cargo: 'Наименование груза',
-  netWeight: 'Вес нетто (т)',
-} satisfies Record<keyof TransportationFields, string>
+  loadingWeight: 'Вес загрузки (т)',
+  unloadingWeight: 'Вес разгрузки (т)',
+} satisfies Record<Exclude<keyof TransportationFields, 'waybillIds' | 'driverId' | 'vehicleId'>, string>
 
-export const fieldNames = Object.keys(fields) as (keyof TransportationFields)[]
-export const emptyFields = Object.fromEntries(fieldNames.map((name) => [name, ''])) as TransportationFields
+export const fieldNames = Object.keys(fields) as (keyof typeof fields)[]
+export const emptyFields: TransportationFields = {
+  ...Object.fromEntries(fieldNames.map((name) => [name, ''])) as Record<keyof typeof fields, string>,
+  waybillIds: [],
+}
 

@@ -1,6 +1,15 @@
 import type { TransportationAdapter } from '../repositories/transportationRepository.ts'
 import type { Transportation } from '../model/transportation.ts'
 
+type StoredTransportation = Omit<Transportation, 'id' | 'loadingWeight' | 'unloadingWeight' | 'waybillIds'> & {
+  waybillIds?: string[]
+  id: string | number
+  cargo?: string
+  loadingWeight?: string
+  unloadingWeight?: string
+  netWeight?: string
+}
+
 export function createLocalStorageAdapter(
   storage: Pick<Storage, 'getItem' | 'setItem'>,
 ): TransportationAdapter {
@@ -8,14 +17,15 @@ export function createLocalStorageAdapter(
   const counterKey = `${key}.lastId`
   const write = (items: Transportation[]) => storage.setItem(key, JSON.stringify(items))
   const list = (): Transportation[] => {
-    const items: (Omit<Transportation, 'id'> & { id: string | number })[] =
-      JSON.parse(storage.getItem(key) ?? '[]')
+    const items: StoredTransportation[] = JSON.parse(storage.getItem(key) ?? '[]')
     let lastId = items.reduce((max, item) => typeof item.id === 'number' ? Math.max(max, item.id) : max,
       Number(storage.getItem(counterKey) ?? 0))
-    const migrated = items.map((item) => ({
+    const migrated = items.map(({ cargo: _cargo, netWeight, ...item }) => ({
       ...item,
       id: typeof item.id === 'number' ? item.id : ++lastId,
-      consignor: item.consignor ?? '',
+      loadingWeight: item.loadingWeight ?? netWeight ?? '',
+      unloadingWeight: item.unloadingWeight ?? '',
+      waybillIds: item.waybillIds ?? [],
     }))
     if (items.some((item) => typeof item.id === 'string')) {
       storage.setItem(counterKey, String(lastId))

@@ -1,13 +1,12 @@
 export type TransportationFields = {
   vehicle: string
+  vehicleId?: string
   driver: string
-  loadingAddress: string
-  unloadingAddress: string
-  consignor: string
-  consignee: string
+  driverId?: string
   distance: string
-  cargo: string
-  netWeight: string
+  loadingWeight: string
+  unloadingWeight: string
+  waybillIds: string[]
 }
 
 export type Transportation = TransportationFields & { id: number }
