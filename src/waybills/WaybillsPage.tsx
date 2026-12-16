@@ -1,24 +1,29 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import type { AddressRepository } from '../addresses/addressRepository.ts'
 import type { CounterpartyRepository } from '../counterparties/counterpartyRepository.ts'
 import { deliveryFields, deliveryKeys, type Waybill, type WaybillRepository } from './waybillRepository.ts'
 
-export function WaybillsPage({ repository, counterparties }: {
+export function WaybillsPage({ repository, counterparties, addresses }: {
   repository: WaybillRepository
   counterparties: CounterpartyRepository
+  addresses: AddressRepository
 }) {
-  function withPartyNames(items: Waybill[]) {
+  function withDeliveryNames(items: Waybill[]) {
     const names = new Map(counterparties.list().map((entry) => [entry.id, entry.name]))
+    const places = new Map(addresses.list().map((entry) => [entry.id, entry.name]))
     return items.map((item) => ({
       ...item,
       consignor: names.get(item.consignorId ?? '') ?? item.consignor,
       consignee: names.get(item.consigneeId ?? '') ?? item.consignee,
+      loadingAddress: places.get(item.loadingAddressId ?? '') ?? item.loadingAddress,
+      unloadingAddress: places.get(item.unloadingAddressId ?? '') ?? item.unloadingAddress,
     }))
   }
 
   const [{ items, error }, setData] = useState<{ items: Waybill[]; error: string }>(() => {
     try {
-      return { items: withPartyNames(repository.list()), error: '' }
+      return { items: withDeliveryNames(repository.list()), error: '' }
     } catch {
       return { items: [], error: 'Не удалось загрузить накладные.' }
     }
@@ -26,7 +31,7 @@ export function WaybillsPage({ repository, counterparties }: {
 
   function remove(id: string) {
     try {
-      setData({ items: withPartyNames(repository.delete(id)), error: '' })
+      setData({ items: withDeliveryNames(repository.delete(id)), error: '' })
     } catch {
       setData({ items, error: 'Не удалось удалить накладную.' })
     }

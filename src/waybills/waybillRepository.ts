@@ -13,6 +13,8 @@ export type Waybill = {
   number: string
   consignorId?: string
   consigneeId?: string
+  loadingAddressId?: string
+  unloadingAddressId?: string
   lines?: WaybillLine[]
 } & Partial<Record<keyof typeof deliveryFields, string>>
 

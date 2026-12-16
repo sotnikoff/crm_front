@@ -1,36 +1,22 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import type { Address, AddressRepository } from '../addresses/addressRepository.ts'
 import type { Counterparty, CounterpartyRepository } from '../counterparties/counterpartyRepository.ts'
 import type { NomenclatureItem, NomenclatureRepository } from '../nomenclature/nomenclatureRepository.ts'
-import { deliveryFields, type Waybill, type WaybillRepository } from './waybillRepository.ts'
+import { DeliverySection } from './DeliverySection.tsx'
+import type { deliveryFields, Waybill, WaybillRepository } from './waybillRepository.ts'
 
-type PartyRole = 'consignor' | 'consignee'
-
-function WaybillForm({ repository, item, options, counterparties }: {
+function WaybillForm({ repository, item, options, counterparties, addresses }: {
   repository: WaybillRepository
   item?: Waybill
   options: NomenclatureItem[]
   counterparties: Counterparty[]
+  addresses: Address[]
 }) {
   const navigate = useNavigate()
   const [number, setNumber] = useState(item?.number ?? '')
   const [rows, setRows] = useState(() => (item?.lines ?? []).map((line, i) => ({ ...line, key: String(i) })))
   const [error, setError] = useState('')
-
-  function counterpartySelect(role: PartyRole) {
-    const savedId = item?.[`${role}Id`]
-    const savedName = item?.[role]
-    const value = savedId ?? (savedName ? 'legacy' : '')
-    return (
-      <select id={role} name={`${role}Id`} defaultValue={value}>
-        <option value="">Выберите контрагента</option>
-        {value && !counterparties.some((entry) => entry.id === savedId) && (
-          <option value={value}>{savedName || 'Удалённый контрагент'}</option>
-        )}
-        {counterparties.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
-      </select>
-    )
-  }
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -40,12 +26,12 @@ function WaybillForm({ repository, item, options, counterparties }: {
       return
     }
     const data = new FormData(event.currentTarget)
-    function selectedParty(role: PartyRole) {
-      const id = data.get(`${role}Id`)
+    function selectedEntry(field: keyof typeof deliveryFields, entries: { id: string; name: string }[]) {
+      const id = data.get(`${field}Id`)
       if (!id) return
-      return counterparties.find((entry) => entry.id === id) ?? {
-        id: item?.[`${role}Id`],
-        name: item?.[role],
+      return entries.find((entry) => entry.id === id) ?? {
+        id: item?.[`${field}Id`],
+        name: item?.[field],
       }
     }
 
@@ -58,12 +44,16 @@ function WaybillForm({ repository, item, options, counterparties }: {
       return
     }
     try {
-      const consignor = selectedParty('consignor')
-      const consignee = selectedParty('consignee')
+      const consignor = selectedEntry('consignor', counterparties)
+      const consignee = selectedEntry('consignee', counterparties)
+      const loading = selectedEntry('loadingAddress', addresses)
+      const unloading = selectedEntry('unloadingAddress', addresses)
       repository.save(item?.id ?? null, {
         number: trimmed,
-        loadingAddress: String(data.get('loadingAddress') ?? '').trim(),
-        unloadingAddress: String(data.get('unloadingAddress') ?? '').trim(),
+        loadingAddressId: loading?.id,
+        loadingAddress: loading?.name ?? '',
+        unloadingAddressId: unloading?.id,
+        unloadingAddress: unloading?.name ?? '',
         consignorId: consignor?.id,
         consignor: consignor?.name ?? '',
         consigneeId: consignee?.id,
@@ -86,22 +76,11 @@ function WaybillForm({ repository, item, options, counterparties }: {
       {counterparties.length === 0 && (
         <p>Справочник контрагентов пуст. <Link to="/counterparties/new">Добавить контрагента</Link></p>
       )}
-      {Object.entries({
-        'Погрузка': ['consignor', 'loadingAddress'],
-        'Разгрузка': ['consignee', 'unloadingAddress'],
-      } as const).map(([title, keys]) => (
-        <fieldset key={title}>
-          <legend>{title}</legend>
-          {keys.map((key) => (
-            <p key={key}>
-              <label htmlFor={key}>{deliveryFields[key]}</label><br />
-              {key === 'consignor' || key === 'consignee' ? counterpartySelect(key) : (
-                <input id={key} name={key} size={30} defaultValue={item?.[key] ?? ''} />
-              )}
-            </p>
-          ))}
-        </fieldset>
-      ))}
+      {addresses.length === 0 && (
+        <p>Справочник адресов пуст. <Link to="/addresses/new">Добавить адрес</Link></p>
+      )}
+      <DeliverySection role="consignor" item={item} counterparties={counterparties} addresses={addresses} />
+      <DeliverySection role="consignee" item={item} counterparties={counterparties} addresses={addresses} />
       <h2>Состав накладной</h2>
       <table>
         <thead><tr><th>Номенклатура</th><th>Количество</th><th>Действия</th></tr></thead>
@@ -132,19 +111,22 @@ function WaybillForm({ repository, item, options, counterparties }: {
   )
 }
 
-export function WaybillFormPage({ repository, nomenclature, counterparties }: {
+export function WaybillFormPage({ repository, nomenclature, counterparties, addresses }: {
   repository: WaybillRepository
   nomenclature: NomenclatureRepository
   counterparties: CounterpartyRepository
+  addresses: AddressRepository
 }) {
   const { id } = useParams()
   let item: Waybill | undefined
   let options: NomenclatureItem[] = []
   let parties: Counterparty[] = []
+  let places: Address[] = []
   let error = ''
   try {
     options = nomenclature.list()
     parties = counterparties.list()
+    places = addresses.list()
     if (id) {
       item = repository.list().find((entry) => entry.id === id)
       if (!item) error = 'Накладная не найдена.'
@@ -156,7 +138,8 @@ export function WaybillFormPage({ repository, nomenclature, counterparties }: {
     <main>
       <h1>{id ? 'Редактирование накладной' : 'Создание накладной'}</h1>
       {error ? <p role="alert">{error}</p> : (
-        <WaybillForm key={id ?? 'new'} repository={repository} item={item} options={options} counterparties={parties} />
+        <WaybillForm key={id ?? 'new'} repository={repository} item={item} options={options}
+          counterparties={parties} addresses={places} />
       )}
       <Link to="/waybills">Вернуться к справочнику</Link>
     </main>

@@ -1,6 +1,7 @@
 import { Link, Route, Routes } from 'react-router'
-import { CounterpartiesPage } from './counterparties/CounterpartiesPage.tsx'
-import { CounterpartyFormPage } from './counterparties/CounterpartyForm.tsx'
+import { AddressBookPage } from './addresses/AddressBookPage.tsx'
+import { AddressBookFormPage } from './addresses/AddressBookForm.tsx'
+import { createAddressRepository } from './addresses/addressRepository.ts'
 import { createCounterpartyRepository } from './counterparties/counterpartyRepository.ts'
 import { VehiclesPage } from './vehicles/VehiclesPage.tsx'
 import { VehicleFormPage } from './vehicles/VehicleForm.tsx'
@@ -25,12 +26,14 @@ const storage: Pick<Storage, 'getItem' | 'setItem'> = {
 }
 const repository = createTransportationRepository(createLocalStorageAdapter(storage))
 const nomenclature = createNomenclatureRepository(storage)
-const counterparties = createCounterpartyRepository(storage)
+const addresses = createAddressRepository(storage)
+const counterparties = createCounterpartyRepository(storage, addresses)
+const addressBook = { counterparties, addresses }
 const waybills = createWaybillRepository(storage)
 const drivers = createDriverRepository(storage)
 const vehicles = createVehicleRepository(storage)
 const tripProps = { repository, waybills, drivers, vehicles }
-const waybillFormProps = { repository: waybills, nomenclature, counterparties }
+const waybillFormProps = { repository: waybills, nomenclature, ...addressBook }
 
 function App() {
   return (
@@ -43,6 +46,7 @@ function App() {
           {' · '}<Link to="/vehicles">Автомобили</Link>
           {' · '}<Link to="/waybills">Накладные</Link>
           {' · '}<Link to="/counterparties">Контрагенты</Link>
+          {' · '}<Link to="/addresses">Адреса загрузки-погрузки</Link>
           {' · '}<Link to="/nomenclature">Номенклатура</Link>
         </nav>
         <hr />
@@ -57,16 +61,21 @@ function App() {
               <li><Link to="/vehicles/new">Добавить автомобиль</Link></li>
               <li><Link to="/waybills/new">Создать накладную</Link></li>
               <li><Link to="/counterparties/new">Добавить контрагента</Link></li>
+              <li><Link to="/addresses/new">Добавить адрес</Link></li>
               <li><Link to="/nomenclature/new">Добавить номенклатуру</Link></li>
             </ul>
           </main>
         } />
-        <Route path="/waybills" element={<WaybillsPage repository={waybills} counterparties={counterparties} />} />
+        <Route path="/waybills" element={<WaybillsPage repository={waybills} {...addressBook} />} />
         <Route path="/waybills/new" element={<WaybillFormPage {...waybillFormProps} />} />
         <Route path="/waybills/:id/edit" element={<WaybillFormPage {...waybillFormProps} />} />
-        <Route path="/counterparties" element={<CounterpartiesPage repository={counterparties} />} />
-        <Route path="/counterparties/new" element={<CounterpartyFormPage repository={counterparties} />} />
-        <Route path="/counterparties/:id/edit" element={<CounterpartyFormPage repository={counterparties} />} />
+        {(['counterparties', 'addresses'] as const).map((kind) => (
+          <Route key={kind} path={`/${kind}`}>
+            <Route index element={<AddressBookPage key={kind} kind={kind} {...addressBook} />} />
+            <Route path="new" element={<AddressBookFormPage kind={kind} {...addressBook} />} />
+            <Route path=":id/edit" element={<AddressBookFormPage kind={kind} {...addressBook} />} />
+          </Route>
+        ))}
         <Route path="/nomenclature" element={<NomenclaturePage repository={nomenclature} />} />
         <Route path="/nomenclature/new" element={<NomenclatureFormPage repository={nomenclature} />} />
         <Route path="/nomenclature/:id/edit" element={<NomenclatureFormPage repository={nomenclature} />} />
