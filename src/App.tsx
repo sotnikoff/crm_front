@@ -1,4 +1,7 @@
 import { Link, Route, Routes } from 'react-router'
+import { CounterpartiesPage } from './counterparties/CounterpartiesPage.tsx'
+import { CounterpartyFormPage } from './counterparties/CounterpartyForm.tsx'
+import { createCounterpartyRepository } from './counterparties/counterpartyRepository.ts'
 import { VehiclesPage } from './vehicles/VehiclesPage.tsx'
 import { VehicleFormPage } from './vehicles/VehicleForm.tsx'
 import { createVehicleRepository } from './vehicles/vehicleRepository.ts'
@@ -22,10 +25,12 @@ const storage: Pick<Storage, 'getItem' | 'setItem'> = {
 }
 const repository = createTransportationRepository(createLocalStorageAdapter(storage))
 const nomenclature = createNomenclatureRepository(storage)
+const counterparties = createCounterpartyRepository(storage)
 const waybills = createWaybillRepository(storage)
 const drivers = createDriverRepository(storage)
 const vehicles = createVehicleRepository(storage)
 const tripProps = { repository, waybills, drivers, vehicles }
+const waybillFormProps = { repository: waybills, nomenclature, counterparties }
 
 function App() {
   return (
@@ -37,6 +42,7 @@ function App() {
           {' · '}<Link to="/drivers">Водители</Link>
           {' · '}<Link to="/vehicles">Автомобили</Link>
           {' · '}<Link to="/waybills">Накладные</Link>
+          {' · '}<Link to="/counterparties">Контрагенты</Link>
           {' · '}<Link to="/nomenclature">Номенклатура</Link>
         </nav>
         <hr />
@@ -50,13 +56,17 @@ function App() {
               <li><Link to="/drivers/new">Добавить водителя</Link></li>
               <li><Link to="/vehicles/new">Добавить автомобиль</Link></li>
               <li><Link to="/waybills/new">Создать накладную</Link></li>
+              <li><Link to="/counterparties/new">Добавить контрагента</Link></li>
               <li><Link to="/nomenclature/new">Добавить номенклатуру</Link></li>
             </ul>
           </main>
         } />
-        <Route path="/waybills" element={<WaybillsPage repository={waybills} />} />
-        <Route path="/waybills/new" element={<WaybillFormPage repository={waybills} nomenclature={nomenclature} />} />
-        <Route path="/waybills/:id/edit" element={<WaybillFormPage repository={waybills} nomenclature={nomenclature} />} />
+        <Route path="/waybills" element={<WaybillsPage repository={waybills} counterparties={counterparties} />} />
+        <Route path="/waybills/new" element={<WaybillFormPage {...waybillFormProps} />} />
+        <Route path="/waybills/:id/edit" element={<WaybillFormPage {...waybillFormProps} />} />
+        <Route path="/counterparties" element={<CounterpartiesPage repository={counterparties} />} />
+        <Route path="/counterparties/new" element={<CounterpartyFormPage repository={counterparties} />} />
+        <Route path="/counterparties/:id/edit" element={<CounterpartyFormPage repository={counterparties} />} />
         <Route path="/nomenclature" element={<NomenclaturePage repository={nomenclature} />} />
         <Route path="/nomenclature/new" element={<NomenclatureFormPage repository={nomenclature} />} />
         <Route path="/nomenclature/:id/edit" element={<NomenclatureFormPage repository={nomenclature} />} />

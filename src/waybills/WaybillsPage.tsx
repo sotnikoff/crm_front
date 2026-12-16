@@ -1,11 +1,24 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import type { CounterpartyRepository } from '../counterparties/counterpartyRepository.ts'
 import { deliveryFields, deliveryKeys, type Waybill, type WaybillRepository } from './waybillRepository.ts'
 
-export function WaybillsPage({ repository }: { repository: WaybillRepository }) {
+export function WaybillsPage({ repository, counterparties }: {
+  repository: WaybillRepository
+  counterparties: CounterpartyRepository
+}) {
+  function withPartyNames(items: Waybill[]) {
+    const names = new Map(counterparties.list().map((entry) => [entry.id, entry.name]))
+    return items.map((item) => ({
+      ...item,
+      consignor: names.get(item.consignorId ?? '') ?? item.consignor,
+      consignee: names.get(item.consigneeId ?? '') ?? item.consignee,
+    }))
+  }
+
   const [{ items, error }, setData] = useState<{ items: Waybill[]; error: string }>(() => {
     try {
-      return { items: repository.list(), error: '' }
+      return { items: withPartyNames(repository.list()), error: '' }
     } catch {
       return { items: [], error: 'Не удалось загрузить накладные.' }
     }
@@ -13,7 +26,7 @@ export function WaybillsPage({ repository }: { repository: WaybillRepository }) 
 
   function remove(id: string) {
     try {
-      setData({ items: repository.delete(id), error: '' })
+      setData({ items: withPartyNames(repository.delete(id)), error: '' })
     } catch {
       setData({ items, error: 'Не удалось удалить накладную.' })
     }
